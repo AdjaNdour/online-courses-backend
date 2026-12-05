@@ -51,4 +51,27 @@ describe('socle HTTP', () => {
     })
     expect(response.body.request_id).toBeTruthy()
   })
+
+  it('retourne une validation normalisée avant d’appeler la base', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({ name: '', email: 'invalide', password: 'x' })
+      .expect(400)
+
+    expect(response.body).toMatchObject({
+      success: false,
+      error: { code: 'VALIDATION_ERROR' },
+    })
+  })
+
+  it('refuse un JSON mal formé sans exposer une erreur interne', async () => {
+    const response = await request(app)
+      .post('/api/auth/login')
+      .set('content-type', 'application/json')
+      .send('{"email":')
+      .expect(400)
+
+    expect(response.body.error.code).toBe('VALIDATION_ERROR')
+    expect(response.body.request_id).toBeTruthy()
+  })
 })
