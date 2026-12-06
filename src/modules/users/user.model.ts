@@ -1,11 +1,13 @@
 import {
   DataTypes,
   Model,
+  NonAttribute,
   type CreationOptional,
   type InferAttributes,
   type InferCreationAttributes,
   type Sequelize,
 } from "sequelize";
+import { Course } from "../courses/course.model.js";
 
 export const USER_ROLES = ["admin", "teacher", "learner"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
@@ -29,6 +31,7 @@ export class User extends Model<
   declare passwordChangedAt: CreationOptional<Date | null>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
+  declare courses?: Course;
 
   static initModel(sequelize: Sequelize): typeof User {
     User.init(

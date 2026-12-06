@@ -17,6 +17,7 @@ import { demoRouter } from './modules/demo/demo.routes.js'
 import { userRouter } from './modules/users/user.routes.js'
 import { asyncHandler } from './shared/async-handler.js'
 import { sendSuccess } from './shared/api-response.js'
+import { courseRoute } from './modules/courses/course.routes.js'
 
 initializeModels()
 
@@ -73,6 +74,7 @@ app.get(
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument))
 
 app.use('/api/auth', authRouter)
+app.use('/api/courses', courseRoute)
 app.use('/api/users', userRouter)
 app.use('/api/demo', demoRouter)
 
