@@ -30,6 +30,7 @@ export const openApiDocument = {
     { name: 'Sessions' },
     { name: 'Users administration' },
     { name: 'Authorization demos' },
+    { name: 'Courses' },
   ],
   components: {
     securitySchemes: {
@@ -201,9 +202,223 @@ export const openApiDocument = {
           email_verified: { type: 'boolean', default: false },
         },
       },
+      CourseInput: {
+        type: 'object',
+        required: ['title', 'description'],
+        properties: {
+          title: { type: 'string', minLength: 2, maxLength: 120 },
+          description: { type: 'string', maxLength: 1190 },
+          photo: { type: ['string', 'null'], format: 'uri', maxLength: 2048 },
+          category: { type: 'string', enum: ['dev', 'data', 'others'], default: 'others' },
+        },
+      },
+      UpdateCourseInput: {
+        type: 'object',
+        properties: {
+          title: { type: 'string', minLength: 3 },
+          description: { type: 'string' },
+          photo: { type: ['string', 'null'], format: 'uri', maxLength: 2048 },
+          category: { type: 'string', enum: ['dev', 'data', 'others'] },
+          status: { type: 'string', enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] },
+        },
+      },
+      Course: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          teacher_id: { type: 'string', format: 'uuid' },
+          title: { type: 'string' },
+          description: { type: ['string', 'null'] },
+          photo: { type: ['string', 'null'], format: 'uri' },
+          category: { type: 'string', enum: ['dev', 'data', 'others'] },
+          status: { type: 'string', enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
     },
   },
   paths: {
+    '/courses': {
+      get: {
+        tags: ['Courses'],
+        operationId: 'getCourses',
+        summary: 'Liste les cours publiés',
+        parameters: [
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          { name: 'per_page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          { name: 'search', in: 'query', schema: { type: 'string', maxLength: 20 } },
+        ],
+        responses: {
+          '200': {
+            description: 'Liste des cours',
+            ...json({
+              type: 'object',
+              properties: {
+                success: { type: 'boolean', const: true },
+                data: {
+                  type: 'object',
+                  properties: {
+                    courses: { type: 'array', items: { $ref: '#/components/schemas/Course' } },
+                    pagination: { type: 'object' },
+                  },
+                },
+                requestId: { type: 'string' },
+              },
+            }),
+          },
+        },
+      },
+      post: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'createCourse',
+        summary: 'Crée un cours pour l’enseignant connecté',
+        requestBody: body('CourseInput'),
+        responses: {
+          '200': {
+            description: 'Cours créé',
+            ...json({
+              type: 'object',
+              properties: {
+                success: { type: 'boolean', const: true },
+                data: { $ref: '#/components/schemas/Course' },
+                requestId: { type: 'string' },
+              },
+            }),
+          },
+          '400': error('Données invalides'),
+          '401': error('Non authentifié'),
+          '403': error('Rôle insuffisant'),
+        },
+      },
+    },
+    '/courses/myCourses': {
+      get: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'getTeacherCourses',
+        summary: 'Liste les cours du professeur connecté',
+        parameters: [
+          { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          { name: 'per_page', in: 'query', schema: { type: 'integer', minimum: 1 } },
+          { name: 'search', in: 'query', schema: { type: 'string', maxLength: 20 } },
+        ],
+        responses: {
+          '200': { description: 'Cours du professeur' },
+          '401': error('Non authentifié'),
+          '403': error('Professeur requis'),
+        },
+      },
+    },
+    '/courses/dashboard/summary': {
+      get: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'getDashboardSummary',
+        summary: 'Récupère les indicateurs du professeur connecté',
+        responses: {
+          '200': { description: 'Nombre de cours, d’apprenants, d’inscriptions et de lives' },
+          '401': error('Non authentifié'),
+          '403': error('Professeur ou administrateur requis'),
+        },
+      },
+    },
+    '/courses/{id}': {
+      get: {
+        tags: ['Courses'],
+        operationId: 'getCourse',
+        summary: 'Récupère un cours et son programme',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Cours trouvé',
+            ...json({
+              type: 'object',
+              properties: {
+                success: { type: 'boolean', const: true },
+                data: { $ref: '#/components/schemas/Course' },
+                requestId: { type: 'string' },
+              },
+            }),
+          },
+          '401': error('Non authentifié'),
+          '403': error('Le cours ne vous appartient pas'),
+          '404': error('Cours introuvable'),
+        },
+      },
+      patch: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'updateCourse',
+        summary: 'Modifie un cours appartenant à l’enseignant connecté',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        requestBody: body('UpdateCourseInput'),
+        responses: {
+          '200': { description: 'Cours modifié' },
+          '400': error('Données invalides'),
+          '401': error('Non authentifié'),
+          '403': error('Le cours ne vous appartient pas'),
+          '404': error('Cours introuvable'),
+        },
+      },
+      delete: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'deleteCourse',
+        summary: 'Supprime logiquement un cours',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        responses: {
+          '200': { description: 'Cours supprimé' },
+          '401': error('Non authentifié'),
+          '403': error('Le cours ne vous appartient pas'),
+          '404': error('Cours introuvable'),
+        },
+      },
+    },
+    '/courses/{id}/publish': {
+      post: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'publishCourse',
+        summary: 'Publie un cours appartenant à l’enseignant connecté',
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        responses: {
+          '200': { description: 'Cours publié' },
+          '401': error('Non authentifié'),
+          '403': error('Le cours ne vous appartient pas'),
+          '404': error('Cours introuvable'),
+        },
+      },
+    },
     '/health': {
       get: {
         tags: ['System'],
