@@ -4,11 +4,13 @@ import {
   type CreationOptional,
   type InferAttributes,
   type InferCreationAttributes,
+  type NonAttribute,
   type Sequelize,
 } from "sequelize";
 import { CourseEtat } from "./courseEtat.js";
 import { CourseCategory } from "./courseCategory.js";
 import { User } from "../users/user.model.js";
+import type { Module } from "../modules/module.model.js";
 
 export class Course extends Model<InferAttributes<Course>,InferCreationAttributes<Course>> {
     
@@ -23,6 +25,7 @@ export class Course extends Model<InferAttributes<Course>,InferCreationAttribute
   declare deletedAt: CreationOptional<Date | null>;
   declare teacher_id: string;
   declare user?: User;
+  declare modules?: NonAttribute<Module[]>;
 
   static initModel(sequelize: Sequelize): typeof Course {
     Course.init(
@@ -104,6 +107,9 @@ export class Course extends Model<InferAttributes<Course>,InferCreationAttribute
       ...(this.user ? { teacher: this.user.toSafeJSON() } : {}),
       created_at: this.createdAt,
       updated_at: this.updatedAt,
+      ...(this.modules
+        ? { modules: this.modules.map((module) => module.toSafeJSON()) }
+        : {}),
     };
   }
 }
