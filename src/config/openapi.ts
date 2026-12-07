@@ -222,6 +222,14 @@ export const openApiDocument = {
           status: { type: 'string', enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] },
         },
       },
+      ModuleInput: {
+        type: 'object',
+        required: ['title', 'description'],
+        properties: {
+          title: { type: 'string', minLength: 2, maxLength: 120 },
+          description: { type: 'string', maxLength: 1190 },
+        },
+      },
       Course: {
         type: 'object',
         properties: {
@@ -232,6 +240,18 @@ export const openApiDocument = {
           photo: { type: ['string', 'null'], format: 'uri' },
           category: { type: 'string', enum: ['dev', 'data', 'others'] },
           status: { type: 'string', enum: ['DRAFT', 'PUBLISHED', 'ARCHIVED'] },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      Module: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          courseId: { type: 'string', format: 'uuid' },
+          title: { type: 'string' },
+          description: { type: 'string' },
+          position: { type: 'integer' },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },
@@ -413,6 +433,40 @@ export const openApiDocument = {
         ],
         responses: {
           '200': { description: 'Cours publié' },
+          '401': error('Non authentifié'),
+          '403': error('Le cours ne vous appartient pas'),
+          '404': error('Cours introuvable'),
+        },
+      },
+    },
+    '/courses/{courseId}/modules/': {
+      post: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'createCourseModule',
+        summary: 'Ajoute un module au cours',
+        parameters: [
+          {
+            name: 'courseId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        requestBody: body('ModuleInput'),
+        responses: {
+          '201': {
+            description: 'Module créé',
+            ...json({
+              type: 'object',
+              properties: {
+                success: { type: 'boolean', const: true },
+                data: { $ref: '#/components/schemas/Module' },
+                requestId: { type: 'string' },
+              },
+            }),
+          },
+          '400': error('Données invalides'),
           '401': error('Non authentifié'),
           '403': error('Le cours ne vous appartient pas'),
           '404': error('Cours introuvable'),

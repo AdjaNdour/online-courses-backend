@@ -4,6 +4,11 @@ import { CourseController } from "./course.controller.js";
 import { asyncHandler } from "../../shared/async-handler.js";
 import { validateBody, validateParams, validateQuery } from "../../middlewares/validate.js";
 import { courseIdParamsSchema, createCourseSchema, listeCoursePaginate, updateCourseSchema } from "./course.schema.js";
+import {
+  courseIdParamsSchema as moduleCourseIdParamsSchema,
+  createModuleSchema,
+} from "../modules/module.schema.js";
+import { ModuleController } from "../modules/module.controller.js";
 
 export const courseRoute = Router();
 
@@ -27,3 +32,5 @@ courseRoute.post("/",authenticate,authorize("teacher"),validateBody(createCourse
 courseRoute.patch("/:id",authenticate,authorize("teacher"),validateParams(courseIdParamsSchema), validateBody(updateCourseSchema),asyncHandler(CourseController.update));
 courseRoute.delete("/:id",authenticate,authorize("teacher"),validateParams(courseIdParamsSchema),asyncHandler(CourseController.delete));
 courseRoute.post("/:id/publish",authenticate,authorize("teacher"),validateParams(courseIdParamsSchema),asyncHandler(CourseController.publishCourse));
+
+courseRoute.post("/:courseId/modules/",authenticate,authorize("teacher"),validateParams(moduleCourseIdParamsSchema),validateBody(createModuleSchema),asyncHandler(ModuleController.create),);

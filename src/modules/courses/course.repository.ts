@@ -5,6 +5,7 @@ import { CourseCategory } from "./courseCategory.js";
 import { inputCourse, queryListeCourse } from "./interfaces/course.js";
 import { Op } from "sequelize";
 import { User } from "../users/user.model.js";
+import { Module } from "../modules/module.model.js";
 import type { UserRole } from "../users/user.model.js";
 
 interface createCourse {
@@ -98,7 +99,14 @@ export class CourseRepository implements ICourseRepository {
           as: "user",
           required: false,
         },
+        {
+          model: Module,
+          as: "modules",
+          where: { deletedAt: null },
+          required: false,
+        },
       ],
+      order: [[{ model: Module, as: "modules" }, "position", "ASC"]],
     });
     return cours;
   };
