@@ -6,6 +6,7 @@ import { inputCourse, queryListeCourse } from "./interfaces/course.js";
 import { Op } from "sequelize";
 import { User } from "../users/user.model.js";
 import { Module } from "../modules/module.model.js";
+import { Lesson } from "../lessons/lesson.model.js";
 import type { UserRole } from "../users/user.model.js";
 
 interface createCourse {
@@ -104,9 +105,25 @@ export class CourseRepository implements ICourseRepository {
           as: "modules",
           where: { deletedAt: null },
           required: false,
+          include: [
+            {
+              model: Lesson,
+              as: "lessons",
+              where: { deletedAt: null },
+              required: false,
+            },
+          ],
         },
       ],
-      order: [[{ model: Module, as: "modules" }, "position", "ASC"]],
+      order: [
+        [{ model: Module, as: "modules" }, "position", "ASC"],
+        [
+          { model: Module, as: "modules" },
+          { model: Lesson, as: "lessons" },
+          "position",
+          "ASC",
+        ],
+      ],
     });
     return cours;
   };
