@@ -4,6 +4,7 @@ import { RefreshToken } from "../modules/auth/refresh-token.model.js";
 import { User } from "../modules/users/user.model.js";
 import { Course } from "../modules/courses/course.model.js";
 import { Module } from "../modules/modules/module.model.js";
+import { Lesson } from "../modules/lessons/lesson.model.js";
 import { sequelize } from "./sequelize.js";
 
 let initialized = false;
@@ -14,6 +15,7 @@ export function initializeModels(): void {
   User.initModel(sequelize);
   Course.initModel(sequelize);
   Module.initModel(sequelize);
+  Lesson.initModel(sequelize);
   RefreshToken.initModel(sequelize);
   OneTimeToken.initModel(sequelize);
   AuthAuditEvent.initModel(sequelize);
@@ -61,6 +63,16 @@ export function initializeModels(): void {
     onDelete: "CASCADE",
   });
   Module.associate();
+  Module.hasMany(Lesson, {
+    foreignKey: "moduleId",
+    as: "lessons",
+    onDelete: "CASCADE",
+  });
+  Lesson.belongsTo(Module, {
+    foreignKey: "moduleId",
+    as: "module",
+    onDelete: "CASCADE",
+  });
 
   initialized = true;
 }
@@ -69,6 +81,7 @@ export const Models = {
   User,
   Course,
   Module,
+  Lesson,
   RefreshToken,
   OneTimeToken,
   AuthAuditEvent,

@@ -8,6 +8,7 @@ import {
   type NonAttribute,
 } from "sequelize";
 import { Course } from "../courses/course.model.js";
+import type { Lesson } from "../lessons/lesson.model.js";
 
 export class Module extends Model<
   InferAttributes<Module>,
@@ -19,6 +20,7 @@ export class Module extends Model<
   declare position: CreationOptional<number>;
   declare courseId: string;
   declare course?: NonAttribute<Course>;
+  declare lessons?: NonAttribute<Lesson[]>;
   declare createdAt: CreationOptional<Date>;
   declare updatedAt: CreationOptional<Date>;
   declare deletedAt: CreationOptional<Date | null>;
@@ -98,6 +100,9 @@ export class Module extends Model<
       courseId: this.courseId,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
+      ...(this.lessons
+        ? { lessons: this.lessons.map((lesson) => lesson.toSafeJSON()) }
+        : {}),
     };
   }
 }
