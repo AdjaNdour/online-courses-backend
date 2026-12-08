@@ -9,6 +9,12 @@ import {
   createModuleSchema,
 } from "../modules/module.schema.js";
 import { ModuleController } from "../modules/module.controller.js";
+import {
+  createLessonSchema,
+  lessonModuleParamsSchema,
+  lessonParamsSchema,
+} from "../lessons/lesson.schema.js";
+import { LessonController } from "../lessons/lesson.controller.js";
 
 export const courseRoute = Router();
 
@@ -34,3 +40,6 @@ courseRoute.delete("/:id",authenticate,authorize("teacher"),validateParams(cours
 courseRoute.post("/:id/publish",authenticate,authorize("teacher"),validateParams(courseIdParamsSchema),asyncHandler(CourseController.publishCourse));
 
 courseRoute.post("/:courseId/modules/",authenticate,authorize("teacher"),validateParams(moduleCourseIdParamsSchema),validateBody(createModuleSchema),asyncHandler(ModuleController.create),);
+courseRoute.post("/:courseId/modules/:moduleId/lessons",authenticate,authorize("teacher"),validateParams(lessonParamsSchema),validateBody(createLessonSchema),asyncHandler(LessonController.create),);
+courseRoute.post("/modules/:moduleId/lessons",authenticate,authorize("teacher"),validateParams(lessonModuleParamsSchema),validateBody(createLessonSchema),asyncHandler(LessonController.createByModuleId));
+

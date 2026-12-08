@@ -230,6 +230,14 @@ export const openApiDocument = {
           description: { type: 'string', maxLength: 1190 },
         },
       },
+      LessonInput: {
+        type: 'object',
+        required: ['title'],
+        properties: {
+          title: { type: 'string', minLength: 2, maxLength: 200 },
+          content: { type: ['string', 'null'] },
+        },
+      },
       Course: {
         type: 'object',
         properties: {
@@ -251,6 +259,18 @@ export const openApiDocument = {
           courseId: { type: 'string', format: 'uuid' },
           title: { type: 'string' },
           description: { type: 'string' },
+          position: { type: 'integer' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      Lesson: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          moduleId: { type: 'string', format: 'uuid' },
+          title: { type: 'string' },
+          content: { type: ['string', 'null'] },
           position: { type: 'integer' },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
@@ -470,6 +490,64 @@ export const openApiDocument = {
           '401': error('Non authentifié'),
           '403': error('Le cours ne vous appartient pas'),
           '404': error('Cours introuvable'),
+        },
+      },
+    },
+    '/courses/{courseId}/modules/{moduleId}/lessons': {
+      post: {
+        ...secured,
+        tags: ['Courses'],
+        operationId: 'createCourseModuleLesson',
+        summary: 'Ajoute une leçon au module du cours',
+        parameters: [
+          {
+            name: 'courseId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+          {
+            name: 'moduleId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        requestBody: body('LessonInput'),
+        responses: {
+          '201': {
+            description: 'Leçon créée',
+            ...json({
+              type: 'object',
+              properties: {
+                success: { type: 'boolean', const: true },
+                data: { $ref: '#/components/schemas/Lesson' },
+                requestId: { type: 'string' },
+              },
+            }),
+          },
+          '400': error('Données invalides'),
+          '401': error('Non authentifié'),
+          '403': error('Le cours ne vous appartient pas'),
+          '404': error('Cours ou module introuvable'),
+        },
+      },
+      '/courses/modules/{moduleId}/lessons': {
+        post: {
+          ...secured,
+          tags: ['Courses'],
+          operationId: 'createLessonByModule',
+          summary: 'Ajoute une leçon à un module',
+          parameters: [
+            { name: 'moduleId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          requestBody: body('LessonInput'),
+          responses: {
+            '201': { description: 'Leçon créée' },
+            '401': error('Non authentifié'),
+            '403': error('Professeur requis'),
+            '404': error('Module introuvable'),
+          },
         },
       },
     },
