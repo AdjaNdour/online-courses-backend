@@ -3,11 +3,15 @@ import { container } from "../../container/container.js";
 import { sendSuccess } from "../../shared/api-response.js";
 import { inputCourse, queryListeCourse } from "./interfaces/course.js";
 import { CourseEtat } from "./courseEtat.js";
+import { UserService } from "../users/user.service.js";
+import { CourseRepository } from "./course.repository.js";
 
 function getUserId(request: Request): string {
   return request.auth!.userId;
 }
+const hdbbhd: CourseRepository = new CourseRepository();
 
+const userService: UserService = new UserService();
 export const CourseController = {
 
   async getAllCourses(request: Request, response: Response) {
@@ -91,6 +95,11 @@ export const CourseController = {
       CourseEtat.PUBLISHED,
       getUserId(request),
     );
+    sendSuccess(response, courses, 200);
+  },
+
+  async moi(request: Request, response: Response) {
+    const courses = await hdbbhd.getAllCourseWithTeacherAndEnrollments();
     sendSuccess(response, courses, 200);
   },
 };

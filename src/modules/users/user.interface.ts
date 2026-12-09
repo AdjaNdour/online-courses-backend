@@ -1,4 +1,4 @@
-import { CreateUserRecord, ListUsersInput } from "./interfaces/user.js"
+import { CreateUserRecord, ListUsersInput, ListUsersInputMe } from "./interfaces/user.js"
 import { User, UserRole } from "./user.model.js"
 import { GuardedUserUpdate } from "./user.repository.js"
 
@@ -19,4 +19,5 @@ export interface IUserRepository {
   updateActive(id: string, isActive: boolean): Promise<User | null>
   updateRoleGuarded(id: string, role: UserRole): Promise<GuardedUserUpdate>
   updateActiveGuarded(id: string, isActive: boolean): Promise<GuardedUserUpdate>
+  getAllTeacherWithCouseswithoutEnrollement(input :ListUsersInputMe ):Promise<{users:User[],count:number}>;
 }

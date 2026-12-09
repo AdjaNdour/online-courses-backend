@@ -16,7 +16,7 @@ import { hashPassword } from "../../shared/password.js";
 import type { UserRole } from "./user.model.js";
 import { UserRepository } from "./user.repository.js";
 import { IUserRepository } from "./user.interface.js";
-import { ListUsersInput } from "./interfaces/user.js";
+import { ListUsersInput, ListUsersInputMe } from "./interfaces/user.js";
 
 export class UserService {
   constructor(
@@ -179,10 +179,30 @@ export class UserService {
     try {
       await this.audit.create(data);
     } catch (error) {
+      // L'audit est important, mais son indisponibilité ne doit pas transformer
+      // une mutation déjà validée en réponse 500 trompeuse.
       logger.warn(
         { error, eventType: data.eventType, userId: data.userId },
         "Impossible d’écrire l’événement d’audit administrateur.",
       );
     }
   }
+  getAllTeacherWithCouseswithoutEnrollement = async (
+    input: ListUsersInputMe,
+  ) => {
+    const data =
+      await this.users.getAllTeacherWithCouseswithoutEnrollement(input);
+    return {
+      teachers: data.users.map((user) => {
+        return {
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          courses: user.courses!,
+          // .map((course) => course.toSafeJSON()),}
+        };
+      }),
+      count: data.count,
+    };
+  };
 }
