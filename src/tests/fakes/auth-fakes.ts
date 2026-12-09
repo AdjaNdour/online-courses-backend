@@ -158,6 +158,12 @@ export class InMemoryUserRepository implements IUserRepository {
     return { rows: rows.slice(offset, offset + input.perPage), count }
   }
 
+  getAllTeacherWithCouseswithoutEnrollement(
+    _input: ListUsersInputMe,
+  ): Promise<{ users: User[]; count: number }> {
+    return Promise.resolve({ users: [], count: 0 })
+  }
+
   countActiveAdmins(): Promise<number> {
     return Promise.resolve(
       [...this.users.values()].filter(
