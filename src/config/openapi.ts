@@ -276,6 +276,19 @@ export const openApiDocument = {
           updatedAt: { type: 'string', format: 'date-time' },
         },
       },
+      Enrollment: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          courseId: { type: 'string', format: 'uuid' },
+          learnerId: { type: 'string', format: 'uuid' },
+        },
+      },
+      ProgressInput: {
+        type: 'object',
+        required: ['completed'],
+        properties: { completed: { type: 'boolean' } },
+      },
     },
   },
   paths: {
@@ -548,6 +561,76 @@ export const openApiDocument = {
             '403': error('Professeur requis'),
             '404': error('Module introuvable'),
           },
+        },
+      },
+      '/courses/{courseId}/enroll': {
+        post: {
+          ...secured,
+          tags: ['Courses'],
+          operationId: 'enrollInCourse',
+          summary: 'Inscrit l’apprenant connecté à un cours publié',
+          parameters: [
+            { name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: {
+            '201': { description: 'Inscription créée' },
+            '401': error('Non authentifié'),
+            '403': error('Apprenant requis'),
+            '409': error('Déjà inscrit'),
+          },
+        },
+      },
+      '/courses/{courseId}/enrollments': {
+        get: {
+          ...secured,
+          tags: ['Courses'],
+          operationId: 'listCourseEnrollments',
+          summary: 'Liste les inscrits d’un cours',
+          parameters: [
+            { name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: { '200': { description: 'Liste des inscriptions' }, '403': error('Accès refusé') },
+        },
+        post: {
+          ...secured,
+          tags: ['Courses'],
+          operationId: 'enrollLearnerInCourse',
+          summary: 'Inscrit un apprenant à un cours',
+          parameters: [
+            { name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          requestBody: {
+            required: true,
+            ...json({
+              type: 'object',
+              required: ['learnerId'],
+              properties: { learnerId: { type: 'string', format: 'uuid' } },
+            }),
+          },
+          responses: { '201': { description: 'Inscription créée' }, '403': error('Accès refusé') },
+        },
+      },
+      '/enrollments/me': {
+        get: {
+          ...secured,
+          tags: ['Courses'],
+          operationId: 'getMyEnrollments',
+          summary: 'Liste les inscriptions de l’apprenant connecté',
+          responses: { '200': { description: 'Inscriptions et progression' }, '403': error('Apprenant requis') },
+        },
+      },
+      '/enrollments/{enrollmentId}/lessons/{lessonId}/progress': {
+        put: {
+          ...secured,
+          tags: ['Courses'],
+          operationId: 'updateLessonProgress',
+          summary: 'Met à jour la progression d’une leçon',
+          parameters: [
+            { name: 'enrollmentId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+            { name: 'lessonId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          requestBody: body('ProgressInput'),
+          responses: { '200': { description: 'Progression mise à jour' }, '403': error('Accès refusé') },
         },
       },
     },

@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { sendSuccess } from "../../shared/api-response.js";
 import type { UserRole } from "./user.model.js";
 import { UserService } from "./user.service.js";
+import { ListUsersInputMe } from "./interfaces/user.js";
 
 const service = new UserService();
 
@@ -82,5 +83,19 @@ export const UserController = {
   async securityEvents(request: Request, response: Response) {
     const { id } = request.validated?.params as { id: string };
     return sendSuccess(response, await service.securityEvents(id));
+  },
+
+  async getAllTeacherWithCouseswithoutEnrollement(
+    request: Request,
+    response: Response,
+  ) {
+    const query = request.validated?.query as ListUsersInputMe;
+
+    const result = await service.getAllTeacherWithCouseswithoutEnrollement({
+      page: query.page,
+      per_page: query.per_page,
+      ...(query.search ? { search: query.search } : {}),
+    });
+    return sendSuccess(response, result, 200);
   },
 };

@@ -5,6 +5,7 @@ import { CourseCategory } from "./courseCategory.js";
 import { inputCourse, queryListeCourse } from "./interfaces/course.js";
 import { Op } from "sequelize";
 import { User } from "../users/user.model.js";
+import { Enrollment } from "../enrollment/enrollment.model.js";
 import { Module } from "../modules/module.model.js";
 import { Lesson } from "../lessons/lesson.model.js";
 import type { UserRole } from "../users/user.model.js";
@@ -72,20 +73,45 @@ export class CourseRepository implements ICourseRepository {
       deletedAt: null,
       ...(role === "admin" ? {} : { teacher_id: userId }),
     };
-    const [totalCourses, publishedCourses, draftCourses] = await Promise.all([
+    const enrollmentCourseInclude = () => [
+      {
+        model: Course,
+        as: "course",
+        attributes: [],
+        required: true,
+        where: courseWhere,
+      },
+    ];
+    const [
+      totalCourses,
+      publishedCourses,
+      draftCourses,
+      totalStudents,
+      totalEnrollments,
+    ] = await Promise.all([
       Course.count({ where: courseWhere }),
       Course.count({
         where: { ...courseWhere, status: CourseEtat.PUBLISHED },
       }),
       Course.count({ where: { ...courseWhere, status: CourseEtat.DRAFT } }),
+      Enrollment.count({
+        where: { deletedAt: null },
+        include: enrollmentCourseInclude(),
+        distinct: true,
+        col: "learner_id",
+      }),
+      Enrollment.count({
+        where: { deletedAt: null },
+        include: enrollmentCourseInclude(),
+      }),
     ]);
 
     return {
       totalCourses,
       publishedCourses,
       draftCourses,
-      totalStudents: 0,
-      totalEnrollments: 0,
+      totalStudents,
+      totalEnrollments,
       totalLives: 0,
       upcomingLives: 0,
     };
@@ -161,5 +187,24 @@ export class CourseRepository implements ICourseRepository {
     etat: CourseEtat,
   ): Promise<[number]> => {
     return this.update({ status: etat }, courseId);
+  };
+
+  getAllCourseWithTeacherAndEnrollments = async () => {
+    return await User.findAll({
+      include: [
+        {
+          model: Enrollment,
+          as: "enrollments",
+          required: true,
+          include: [
+            {
+              model: Course,
+              as: "course",
+              where: { completed: true },
+            },
+          ],
+        },
+      ],
+    });
   };
 }

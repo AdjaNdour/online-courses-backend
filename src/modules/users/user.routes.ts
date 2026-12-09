@@ -11,12 +11,15 @@ import {
   createUserSchema,
   learnerLookupSchema,
   listUsersSchema,
+  listUsersSchemaMe,
   updateActiveSchema,
   updateRoleSchema,
   userIdParamsSchema,
 } from './user.schema.js'
 
 export const userRouter = Router()
+
+userRouter.get("/teachers/courses/",validateQuery(listUsersSchemaMe),asyncHandler(UserController.getAllTeacherWithCouseswithoutEnrollement));
 
 userRouter.get(
   "/lookup",

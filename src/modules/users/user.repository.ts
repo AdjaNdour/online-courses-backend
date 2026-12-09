@@ -1,12 +1,15 @@
 import { Op, type WhereOptions } from "sequelize";
 import { sequelize } from "../../database/sequelize.js";
 import type { UserRole } from "./user.model.js";
-import { User } from "./user.model.js";
+import { User, USER_ROLES } from "./user.model.js";
 import { IUserRepository } from "./user.interface.js";
 import {
   CreateUserRecord,
   ListUsersInput,
+  ListUsersInputMe,
 } from "./interfaces/user.js";
+import { Course } from "../courses/course.model.js";
+import { Enrollment } from "../enrollment/enrollment.model.js";
 
 export type GuardedUserUpdate =
   | { status: "updated"; user: User }
@@ -14,6 +17,39 @@ export type GuardedUserUpdate =
   | { status: "last_active_admin" };
 
 export class UserRepository implements IUserRepository {
+  async getAllTeacherWithCouseswithoutEnrollement(
+    input: ListUsersInputMe,
+  ): Promise<{ users: User[]; count: number }> {
+    const result = await User.findAndCountAll({
+      where: {
+        role: USER_ROLES[1],
+        ...(input.search ? { name: { [Op.like]: `%${input.search}%` } } : {}),
+      },
+      include: [
+        {
+          model: Course,
+          as: "courses",
+          required: true,
+          include: [
+            {
+              model: Enrollment,
+              as: "enrollments",
+              required: false,
+            },
+          ],
+        },
+      ],
+      distinct: true,
+      limit: input.per_page,
+      offset: (input.page - 1) * input.per_page,
+    });
+
+    return {
+      users: result.rows,
+      count: result.count,
+    };
+  }
+
   findById(id: string): Promise<User | null> {
     return User.findByPk(id);
   }
