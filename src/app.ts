@@ -17,10 +17,11 @@ import { demoRouter } from './modules/demo/demo.routes.js'
 import { userRouter } from './modules/users/user.routes.js'
 import { asyncHandler } from './shared/async-handler.js'
 import { sendSuccess } from './shared/api-response.js'
-import { courseRoute } from './modules/courses/course.routes.js'
+import {courseRoute} from './modules/courses/course.routes.js'
 import { lessonRoute } from './modules/lessons/lesson.route.js'
 import { moduleRoute } from './modules/modules/module.routes.js'
 import { enrollmentRoute } from './modules/enrollment/enrollment.route.js'
+import { liveRouter } from './modules/lives/live.routes.js'
 
 initializeModels()
 
@@ -29,7 +30,7 @@ app.disable('x-powered-by')
 app.set('trust proxy', env.TRUST_PROXY)
 app.use(requestId)
 app.use(pinoHttp({ logger }))
-app.use(helmet())
+app.use(helmet())//entete
 const frontendOrigins = new Set([env.FRONTEND_URL])
 const frontendUrl = new URL(env.FRONTEND_URL)
 if (
@@ -82,6 +83,7 @@ app.use('/api/users', userRouter)
 app.use('/api', enrollmentRoute)
 app.use('/api', moduleRoute)
 app.use('/api', lessonRoute)
+app.use('/api', liveRouter)
 app.use('/api/demo', demoRouter)
 
 app.use(notFound)

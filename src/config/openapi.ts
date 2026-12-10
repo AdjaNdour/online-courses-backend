@@ -31,6 +31,7 @@ export const openApiDocument = {
     { name: 'Users administration' },
     { name: 'Authorization demos' },
     { name: 'Courses' },
+    { name: 'Live sessions' },
   ],
   components: {
     securitySchemes: {
@@ -288,6 +289,38 @@ export const openApiDocument = {
         type: 'object',
         required: ['completed'],
         properties: { completed: { type: 'boolean' } },
+      },
+      LiveSessionInput: {
+        type: 'object',
+        required: ['title', 'scheduledAt', 'durationMinutes'],
+        properties: {
+          courseId: { type: 'string', format: 'uuid' },
+          title: { type: 'string', minLength: 2, maxLength: 160 },
+          scheduledAt: { type: 'string', format: 'date-time' },
+          durationMinutes: { type: 'integer', minimum: 1, maximum: 480 },
+        },
+      },
+      JoinLiveInput: {
+        type: 'object',
+        description: 'Corps vide. Le nom et l’adresse e-mail sont lus depuis le compte authentifié.',
+      },
+      ParticipantTicketInput: {
+        type: 'object',
+        required: ['ticket'],
+        properties: { ticket: { type: 'string', minLength: 20, maxLength: 128 } },
+      },
+      LiveSession: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          courseId: { type: ['string', 'null'], format: 'uuid' },
+          teacherId: { type: 'string', format: 'uuid' },
+          title: { type: 'string' },
+          slug: { type: 'string' },
+          scheduledAt: { type: 'string', format: 'date-time' },
+          durationMinutes: { type: 'integer' },
+          status: { type: 'string', enum: ['scheduled', 'live', 'ended'] },
+        },
       },
     },
   },
@@ -631,6 +664,108 @@ export const openApiDocument = {
           ],
           requestBody: body('ProgressInput'),
           responses: { '200': { description: 'Progression mise à jour' }, '403': error('Accès refusé') },
+        },
+      },
+      '/courses/{courseId}/lives': {
+        get: {
+          tags: ['Live sessions'],
+          operationId: 'listCourseLiveSessions',
+          summary: 'Liste les lives d’un cours',
+          parameters: [
+            { name: 'courseId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: { '200': { description: 'Lives du cours' }, '404': error('Cours introuvable') },
+        },
+      },
+      '/lives': {
+        post: {
+          ...secured,
+          tags: ['Live sessions'],
+          operationId: 'createLiveSession',
+          summary: 'Planifie un live (professeur uniquement)',
+          requestBody: body('LiveSessionInput'),
+          responses: { '201': { description: 'Live planifié' }, '403': error('Professeur requis') },
+        },
+      },
+      '/lives/public/{slug}/join': {
+        post: {
+          ...secured,
+          tags: ['Live sessions'],
+          operationId: 'joinPublicLive',
+          summary: 'Demande à rejoindre un live avec le lien d’invitation',
+          parameters: [{ name: 'slug', in: 'path', required: true, schema: { type: 'string' } }],
+          requestBody: body('JoinLiveInput'),
+          responses: { '201': { description: 'Demande créée avec ticket' }, '403': error('Apprenant requis'), '404': error('Live introuvable') },
+        },
+      },
+      '/lives/{sessionId}/join': {
+        post: {
+          ...secured,
+          tags: ['Live sessions'],
+          operationId: 'joinEnrolledLive',
+          summary: 'Accède directement au live réservé aux apprenants inscrits',
+          parameters: [{ name: 'sessionId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: { '200': { description: 'Session et jeton LiveKit si le live est démarré' }, '403': error('Inscription au cours requise') },
+        },
+      },
+      '/lives/{sessionId}/start': {
+        post: {
+          ...secured,
+          tags: ['Live sessions'],
+          operationId: 'startLiveSession',
+          summary: 'Démarre la salle et renvoie le jeton du professeur',
+          parameters: [{ name: 'sessionId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: { '200': { description: 'Salle LiveKit prête' }, '403': error('Professeur propriétaire requis') },
+        },
+      },
+      '/lives/{sessionId}/participants': {
+        get: {
+          ...secured,
+          tags: ['Live sessions'],
+          operationId: 'listLiveParticipants',
+          summary: 'Liste les participants de la salle d’attente',
+          parameters: [{ name: 'sessionId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+          responses: { '200': { description: 'Participants' }, '403': error('Professeur propriétaire requis') },
+        },
+      },
+      '/lives/{sessionId}/participants/{participantId}/admit': {
+        post: {
+          ...secured,
+          tags: ['Live sessions'],
+          operationId: 'admitLiveParticipant',
+          summary: 'Admet un participant dans le live',
+          parameters: [
+            { name: 'sessionId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+            { name: 'participantId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: { '200': { description: 'Participant admis' }, '403': error('Professeur propriétaire requis') },
+        },
+      },
+      '/lives/participant/token': {
+        post: {
+          tags: ['Live sessions'],
+          operationId: 'exchangeLiveParticipantTicket',
+          summary: 'Échange un ticket admis contre un jeton LiveKit',
+          requestBody: body('ParticipantTicketInput'),
+          responses: { '200': { description: 'Jeton temporaire LiveKit' }, '403': error('Admission requise') },
+        },
+      },
+      '/lives/participant/status': {
+        post: {
+          tags: ['Live sessions'],
+          operationId: 'getLiveParticipantStatus',
+          summary: 'Vérifie l’admission et l’état du live à partir du ticket',
+          requestBody: body('ParticipantTicketInput'),
+          responses: { '200': { description: 'État du participant et jeton si admis et en direct' }, '410': error('Ticket invalide ou expiré') },
+        },
+      },
+      '/lives/participant/presentation-requests': {
+        post: {
+          tags: ['Live sessions'],
+          operationId: 'requestLivePresentation',
+          summary: 'Demande au professeur la permission de présenter',
+          requestBody: body('ParticipantTicketInput'),
+          responses: { '201': { description: 'Demande envoyée' }, '403': error('Admission requise') },
         },
       },
     },

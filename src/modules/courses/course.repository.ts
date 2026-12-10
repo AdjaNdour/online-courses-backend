@@ -8,6 +8,7 @@ import { User } from "../users/user.model.js";
 import { Enrollment } from "../enrollment/enrollment.model.js";
 import { Module } from "../modules/module.model.js";
 import { Lesson } from "../lessons/lesson.model.js";
+import { LiveSession } from "../lives/live-session.model.js";
 import type { UserRole } from "../users/user.model.js";
 
 interface createCourse {
@@ -73,6 +74,10 @@ export class CourseRepository implements ICourseRepository {
       deletedAt: null,
       ...(role === "admin" ? {} : { teacher_id: userId }),
     };
+    const liveWhere = {
+      deletedAt: null,
+      ...(role === "admin" ? {} : { teacherId: userId }),
+    };
     const enrollmentCourseInclude = () => [
       {
         model: Course,
@@ -82,12 +87,15 @@ export class CourseRepository implements ICourseRepository {
         where: courseWhere,
       },
     ];
+    const now = new Date();
     const [
       totalCourses,
       publishedCourses,
       draftCourses,
       totalStudents,
       totalEnrollments,
+      totalLives,
+      upcomingLives,
     ] = await Promise.all([
       Course.count({ where: courseWhere }),
       Course.count({
@@ -104,6 +112,14 @@ export class CourseRepository implements ICourseRepository {
         where: { deletedAt: null },
         include: enrollmentCourseInclude(),
       }),
+      LiveSession.count({ where: liveWhere }),
+      LiveSession.count({
+        where: {
+          ...liveWhere,
+          status: "scheduled",
+          scheduledAt: { [Op.gte]: now },
+        },
+      }),
     ]);
 
     return {
@@ -112,8 +128,8 @@ export class CourseRepository implements ICourseRepository {
       draftCourses,
       totalStudents,
       totalEnrollments,
-      totalLives: 0,
-      upcomingLives: 0,
+      totalLives,
+      upcomingLives,
     };
   };
 
@@ -190,6 +206,28 @@ export class CourseRepository implements ICourseRepository {
   };
 
   getAllCourseWithTeacherAndEnrollments = async () => {
+    // return await Course.findAll({
+    //   where: {
+    //     status: CourseEtat.PUBLISHED,
+    //   },
+    //   include: [
+    //     {
+    //       model: User,
+    //       as: "user",
+    //     },
+    //     {
+    //       model: Enrollment,
+    //       as: "enrollments",
+    //       include: [
+    //         {
+    //           model: User,
+    //           as: "learner",
+    //         },
+    //       ],
+    //     },
+    //   ],
+    // });
+
     return await User.findAll({
       include: [
         {
