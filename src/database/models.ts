@@ -8,6 +8,11 @@ import { Lesson } from "../modules/lessons/lesson.model.js";
 import { sequelize } from "./sequelize.js";
 import { Enrollment } from "../modules/enrollment/enrollment.model.js";
 import { LessonProgress } from "../modules/lessonProgress/lesson-progress.model.js";
+import { LiveSession } from "../modules/lives/live-session.model.js";
+import { LiveParticipant } from "../modules/lives/live-participant.model.js";
+import { LiveActivity } from "../modules/lives/live-activity.model.js";
+import { ActivityResponse } from "../modules/lives/activity-response.model.js";
+import { PresentationRequest } from "../modules/lives/presentation-request.model.js";
 
 let initialized = false;
 
@@ -20,6 +25,11 @@ export function initializeModels(): void {
   Lesson.initModel(sequelize);
   Enrollment.initModel(sequelize);
   LessonProgress.initModel(sequelize);
+  LiveSession.initModel(sequelize);
+  LiveParticipant.initModel(sequelize);
+  LiveActivity.initModel(sequelize);
+  ActivityResponse.initModel(sequelize);
+  PresentationRequest.initModel(sequelize);
   RefreshToken.initModel(sequelize);
   OneTimeToken.initModel(sequelize);
   AuthAuditEvent.initModel(sequelize);
@@ -122,6 +132,79 @@ export function initializeModels(): void {
     as: "lesson",
   });
 
+  User.hasMany(LiveSession, {
+    foreignKey: "teacherId",
+    as: "liveSessions",
+    onDelete: "CASCADE",
+  });
+  LiveSession.belongsTo(User, { foreignKey: "teacherId", as: "teacher" });
+  Course.hasMany(LiveSession, {
+    foreignKey: "courseId",
+    as: "liveSessions",
+    onDelete: "SET NULL",
+  });
+  LiveSession.belongsTo(Course, { foreignKey: "courseId", as: "course" });
+  LiveSession.hasMany(LiveParticipant, {
+    foreignKey: "liveSessionId",
+    as: "participants",
+    onDelete: "CASCADE",
+  });
+  LiveParticipant.belongsTo(LiveSession, {
+    foreignKey: "liveSessionId",
+    as: "liveSession",
+  });
+  LiveSession.hasMany(LiveActivity, {
+    foreignKey: "liveSessionId",
+    as: "activities",
+    onDelete: "CASCADE",
+  });
+  LiveActivity.belongsTo(LiveSession, {
+    foreignKey: "liveSessionId",
+    as: "liveSession",
+  });
+  User.hasMany(LiveActivity, {
+    foreignKey: "createdBy",
+    as: "liveActivities",
+    onDelete: "CASCADE",
+  });
+  LiveActivity.belongsTo(User, { foreignKey: "createdBy", as: "creator" });
+  LiveActivity.hasMany(ActivityResponse, {
+    foreignKey: "activityId",
+    as: "responses",
+    onDelete: "CASCADE",
+  });
+  ActivityResponse.belongsTo(LiveActivity, {
+    foreignKey: "activityId",
+    as: "activity",
+  });
+  LiveParticipant.hasMany(ActivityResponse, {
+    foreignKey: "participantId",
+    as: "responses",
+    onDelete: "CASCADE",
+  });
+  ActivityResponse.belongsTo(LiveParticipant, {
+    foreignKey: "participantId",
+    as: "participant",
+  });
+  LiveSession.hasMany(PresentationRequest, {
+    foreignKey: "liveSessionId",
+    as: "presentationRequests",
+    onDelete: "CASCADE",
+  });
+  PresentationRequest.belongsTo(LiveSession, {
+    foreignKey: "liveSessionId",
+    as: "liveSession",
+  });
+  LiveParticipant.hasMany(PresentationRequest, {
+    foreignKey: "participantId",
+    as: "presentationRequests",
+    onDelete: "CASCADE",
+  });
+  PresentationRequest.belongsTo(LiveParticipant, {
+    foreignKey: "participantId",
+    as: "participant",
+  });
+
   initialized = true;
 }
 
@@ -132,6 +215,11 @@ export const Models = {
   Lesson,
   Enrollment,
   LessonProgress,
+  LiveSession,
+  LiveParticipant,
+  LiveActivity,
+  ActivityResponse,
+  PresentationRequest,
   RefreshToken,
   OneTimeToken,
   AuthAuditEvent,
